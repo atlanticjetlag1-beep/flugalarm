@@ -1,0 +1,83 @@
+name: Flugalarm
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+    inputs:
+      test_push:
+        description: "Nur eine Test-Nachricht ans Handy schicken"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: flugalarm
+  cancel-in-progress: false
+
+jobs:
+  suchen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    env:
+      TP_TOKEN: ${{ secrets.TP_TOKEN }}
+      NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+      NTFY_SERVER: ${{ vars.NTFY_SERVER || 'https://ntfy.sh' }}
+      APP_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+      STATE_DIR: state
+      OUT_FILE: state/deals.json
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Preisgedaechtnis laden
+        uses: actions/cache/restore@v4
+        with:
+          path: state
+          key: flugalarm-state-${{ github.run_id }}
+          restore-keys: flugalarm-state-
+
+      - name: Test-Nachricht senden
+        if: ${{ inputs.test_push }}
+        run: TEST_PUSH=1 python3 alert.py
+
+      - name: Flugpreise suchen und melden
+        if: ${{ !inputs.test_push }}
+        run: python3 alert.py
+
+      - name: Preisgedaechtnis speichern
+        if: ${{ always() && !inputs.test_push }}
+        uses: actions/cache/save@v4
+        with:
+          path: state
+          key: flugalarm-state-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: App vorbereiten
+        if: ${{ always() }}
+        run: |
+          if [ -f state/deals.json ]; then cp state/deals.json deals.json; fi
+          mkdir -p _site
+          cp index.html manifest.webmanifest sw.js icon.svg icon-180.png icon-192.png icon-512.png deals.json _site/
+
+      - uses: actions/configure-pages@v5
+        if: ${{ always() }}
+
+      - uses: actions/upload-pages-artifact@v3
+        if: ${{ always() }}
+        with:
+          path: _site
+
+      - name: App veroeffentlichen
+        id: deploy
+        if: ${{ always() }}
+        uses: actions/deploy-pages@v4
