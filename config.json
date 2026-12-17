@@ -1,0 +1,33 @@
+{
+  "_hinweis": "Einstellungen fuer den Flugpreis-Alarm. Aendern, speichern, fertig - der naechste Lauf nutzt sie.",
+
+  "waehrung": "chf",
+  "monate_voraus": 12,
+
+  "heimat": "ZRH",
+  "hubs_nur_langstrecke": ["FRA", "MUC", "CDG", "AMS", "LHR", "VIE", "MXP"],
+  "langstrecke_ab_km": 3500,
+
+  "favoriten_laender": ["US", "OM", "AR", "LK", "SG", "HK", "ZA"],
+  "favoriten_staedte": ["MCT", "BUE", "CMB", "SIN", "HKG", "CPT", "JNB"],
+
+  "schwellen": {
+    "gut": 0.40,
+    "gut_favorit": 0.30,
+    "stark": 0.60,
+    "fehlertarif": 0.70,
+    "unglaublich_chf_pro_km_retour": 0.025
+  },
+
+  "max_umstiege": 2,
+  "mehr_umstiege_ab_rabatt": 0.60,
+
+  "nachtruhe": { "von": 23, "bis": 7, "zeitzone": "Europe/Zurich" },
+  "max_push_pro_lauf": 8,
+  "erneut_melden_nach_stunden": 72,
+  "erneut_melden_wenn_billiger_um": 0.10,
+
+  "tage_bis_normalpreis": 5,
+  "tage_im_gedaechtnis": 45,
+  "deals_in_app_stunden": 36
+}

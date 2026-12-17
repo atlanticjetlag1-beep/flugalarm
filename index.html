@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Flugalarm</title>
+<meta name="claude:search" content="Dunkle Handy-App für Flugpreis-Alarme: zeigt sehr tiefe Flugpreise und mögliche Fehlertarife ab Zürich und europäischen Hubs als Karten mit Preis, Normalpreis, Rabatt, Reisedaten und Buchungslinks. Filter nach Stärke, Abflug, Region und Favoriten, Einstellungen für ntfy-Push. Ähnlich wie ein Flight-Deal-Tracker.">
+<meta name="theme-color" content="#0A0F1F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Flugalarm">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0A0F1F;--bg2:#10172B;--card:#141C33;--line:#232D4B;--tx:#F3F5FB;--mu:#9AA5C4;--mu2:#C9D0E4;
+  --err:#FF5A4E;--err-bg:rgba(255,90,78,.14);
+  --strong:#FFB547;--strong-bg:rgba(255,181,71,.14);
+  --good:#3DD6B0;--good-bg:rgba(61,214,176,.13);
+  --fav:#FFD45C;--accent:#7C8CFF;
+  --r:20px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font-family:Inter,system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+body{padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+a{color:inherit}
+button,select,input{font:inherit;color:inherit}
+.wrap{max-width:860px;margin:0 auto;padding:0 18px}
+header{position:sticky;top:0;z-index:5;background:linear-gradient(var(--bg) 70%,rgba(10,15,31,0));padding:calc(14px + env(safe-area-inset-top)) 0 10px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:12px}
+.brand svg{flex:none}
+h1{margin:0;font-family:'Space Grotesk',Inter,sans-serif;font-weight:700;font-size:26px;letter-spacing:-.02em}
+.upd{font-size:13px;color:var(--mu);margin-top:2px}
+.upd .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--good);margin-right:6px;vertical-align:1px}
+.upd .dot.old{background:var(--strong)}
+.iconbtn{display:grid;place-items:center;width:44px;height:44px;border-radius:14px;border:1px solid var(--line);background:var(--bg2);cursor:pointer}
+.demo{margin:8px 0 0;padding:10px 14px;border-radius:14px;background:rgba(124,140,255,.14);border:1px solid rgba(124,140,255,.4);color:#DDE1FF;font-size:13.5px;line-height:1.45}
+
+.summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0 12px}
+.sum{border:1.5px solid var(--line);background:var(--bg2);border-radius:18px;padding:14px 14px 12px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-height:44px}
+.sum b{font-family:'Space Grotesk',Inter,sans-serif;font-size:30px;line-height:1}
+.sum span{font-size:12.5px;color:var(--mu2);font-weight:600}
+.sum.err b{color:var(--err)}.sum.strong b{color:var(--strong)}.sum.good b{color:var(--good)}
+.sum[aria-pressed="true"]{border-color:currentColor}
+.sum.err[aria-pressed="true"]{border-color:var(--err);background:var(--err-bg)}
+.sum.strong[aria-pressed="true"]{border-color:var(--strong);background:var(--strong-bg)}
+.sum.good[aria-pressed="true"]{border-color:var(--good);background:var(--good-bg)}
+
+.filters{display:flex;gap:8px;margin-bottom:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.filters::-webkit-scrollbar{display:none}.filters>*{flex:none}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg2);font-size:14px;font-weight:600;cursor:pointer;color:var(--mu2)}
+.chip[aria-pressed="true"]{background:var(--tx);color:var(--bg);border-color:var(--tx)}
+select.chip{appearance:none;-webkit-appearance:none;padding-right:30px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%239AA5C4' stroke-width='2'%3E%3Cpath d='m1 1 5 5 5-5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+.list{display:flex;flex-direction:column;gap:12px;margin-top:12px}
+.sec{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--mu);margin:22px 4px 0}
+.card{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px 18px 16px;overflow:hidden;scroll-margin-top:120px;transition:box-shadow .3s,border-color .3s}
+.card::before{content:"";position:absolute;inset:0 auto 0 0;width:0}
+.card.err{border-color:rgba(255,90,78,.55);background:linear-gradient(160deg,rgba(255,90,78,.12),var(--card) 45%)}
+.card.strong{background:linear-gradient(160deg,rgba(255,181,71,.08),var(--card) 45%)}
+.card.hl{box-shadow:0 0 0 3px var(--accent)}
+.card.gone{opacity:.55}
+.row{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:5px 10px;border-radius:999px}
+.badge.err{background:var(--err-bg);color:var(--err)}.badge.strong{background:var(--strong-bg);color:var(--strong)}.badge.good{background:var(--good-bg);color:var(--good)}
+.fav{color:var(--fav);font-size:12px;font-weight:700;margin-left:6px}
+.route{margin:12px 0 4px;font-family:'Space Grotesk',Inter,sans-serif;font-weight:700;font-size:24px;letter-spacing:-.01em;line-height:1.15}
+.route .arr{color:var(--mu);font-weight:500;margin:0 6px}
+.meta{font-size:13.5px;color:var(--mu);line-height:1.5}
+.price{text-align:right;flex:none}
+.price b{display:block;font-family:'Space Grotesk',Inter,sans-serif;font-size:30px;line-height:1;letter-spacing:-.02em}
+.price s{font-size:13px;color:var(--mu)}
+.price .pct{display:inline-block;margin-top:6px;font-size:13px;font-weight:700;padding:3px 8px;border-radius:8px;background:rgba(255,255,255,.07)}
+.facts{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}
+.fact{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mu2);background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.btn{display:flex;align-items:center;justify-content:center;text-align:center;padding:0 10px;gap:8px;min-height:46px;border-radius:14px;font-weight:700;font-size:14.5px;text-decoration:none;border:1px solid var(--line);background:var(--bg2)}
+.btn.main{background:var(--tx);color:var(--bg);border-color:var(--tx)}
+.card.err .btn.main{background:var(--err);border-color:var(--err);color:#1A0503}
+.note{font-size:12px;color:var(--mu);margin-top:10px}
+.empty{text-align:center;padding:48px 18px;color:var(--mu);border:1px dashed var(--line);border-radius:var(--r);margin-top:14px;line-height:1.6}
+.empty b{display:block;color:var(--tx);font-family:'Space Grotesk',Inter,sans-serif;font-size:20px;margin-bottom:6px}
+
+dialog{border:0;padding:0;background:transparent;color:var(--tx);max-width:560px;width:calc(100% - 24px)}
+dialog::backdrop{background:rgba(3,6,15,.7);backdrop-filter:blur(4px)}
+.sheet{background:var(--bg2);border:1px solid var(--line);border-radius:24px;padding:22px}
+.sheet h2{margin:0 0 4px;font-family:'Space Grotesk',Inter,sans-serif;font-size:22px}
+.sheet p{color:var(--mu2);font-size:14.5px;line-height:1.55}
+.sheet label{display:block;font-size:13px;font-weight:600;margin:14px 0 6px}
+.sheet input{width:100%;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 14px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.stat{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px}
+.stat b{display:block;font-family:'Space Grotesk',Inter,sans-serif;font-size:20px}
+.stat span{font-size:12px;color:var(--mu)}
+.legend{display:flex;flex-direction:column;gap:8px;margin-top:8px;font-size:14px;color:var(--mu2)}
+@media (max-width:520px){.route{font-size:21px}.price b{font-size:26px}.sum b{font-size:26px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <div class="brand">
+        <svg width="40" height="40" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#141C33"/><path d="M14 38 50 20l-6 26-11-8-6 10-3-12z" fill="#7C8CFF"/><path d="m24 38 20-15-11 15" fill="#3F4CB8"/><circle cx="50" cy="18" r="6" fill="#FF5A4E"/></svg>
+        <div>
+          <h1>Flugalarm</h1>
+          <div class="upd" id="upd" aria-live="polite">Lade …</div>
+        </div>
+      </div>
+      <button class="iconbtn" id="openSettings" aria-label="Einstellungen und Info">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+      </button>
+    </div>
+    <div id="demo" class="demo" hidden>Beispieldaten – so sieht die App aus, sobald dein System läuft. Die echten Deals erscheinen hier nach dem ersten Lauf auf GitHub.</div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="summary" role="group" aria-label="Nach Stärke filtern">
+    <button class="sum err" data-level="fehler" aria-pressed="false"><b id="cErr">0</b><span>Fehlertarife</span></button>
+    <button class="sum strong" data-level="stark" aria-pressed="false"><b id="cStrong">0</b><span>Sehr tief</span></button>
+    <button class="sum good" data-level="gut" aria-pressed="false"><b id="cGood">0</b><span>Gute Deals</span></button>
+  </div>
+  <div class="filters">
+    <label class="sr" for="fFrom">Abflug</label>
+    <select class="chip" id="fFrom"><option value="">Alle Abflüge</option></select>
+    <label class="sr" for="fRegion">Region</label>
+    <select class="chip" id="fRegion"><option value="">Alle Regionen</option></select>
+    <button class="chip" id="fFav" aria-pressed="false">★ Favoriten</button>
+    <label class="sr" for="fSort">Sortierung</label>
+    <select class="chip" id="fSort">
+      <option value="discount">Grösster Rabatt</option>
+      <option value="price">Tiefster Preis</option>
+      <option value="date">Frühester Abflug</option>
+      <option value="new">Neueste zuerst</option>
+    </select>
+  </div>
+  <div id="list" class="list"></div>
+</main>
+
+<dialog id="settings" aria-labelledby="setTitle">
+  <div class="sheet">
+    <div class="row"><h2 id="setTitle">Einstellungen</h2>
+      <button class="iconbtn" id="closeSettings" aria-label="Schliessen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <p>Die Push-Nachrichten kommen über die App <b>ntfy</b>. Trage hier deinen geheimen Kanalnamen ein. Er bleibt nur auf diesem Gerät gespeichert.</p>
+    <label for="topic">Dein ntfy-Kanal</label>
+    <input id="topic" autocomplete="off" spellcheck="false" placeholder="z. B. flugalarm-x7k2…">
+    <div class="grid2">
+      <a class="btn main" id="subApp" href="#">In ntfy abonnieren</a>
+      <a class="btn" id="subWeb" href="#" target="_blank" rel="noopener">Im Browser öffnen</a>
+    </div>
+    <h2 style="font-size:18px;margin-top:22px">Stand der Suche</h2>
+    <div class="grid2" id="stats"></div>
+    <h2 style="font-size:18px;margin-top:22px">So wird bewertet</h2>
+    <div class="legend" id="legend"></div>
+    <p style="font-size:13px;margin-top:16px">Die Preise stammen aus dem Zwischenspeicher von Aviasales und können einige Stunden bis Tage alt sein. Vor dem Buchen immer kurz prüfen.</p>
+  </div>
+</dialog>
+
+<script>
+const DEMO = {"generated_at":"","currency":"CHF","demo":true,
+ "stats":{"origins":["ZRH","FRA","MUC","CDG","AMS","LHR","VIE","MXP"],"months":12,"routes":4120,"offers":18650,"requests":288,"errors":0,"deals":8,"pushed":3,"learning":0},
+ "thresholds":{"gut":0.40,"gut_favorit":0.30,"stark":0.60,"fehlertarif":0.70},
+ "deals":[
+  {"id":"d1","from":"ZRH","from_name":"Zürich","to":"NYC","to_name":"New York","country":"US","region":"Nordamerika","type":"RT","depart":"2027-03-14","return":"2027-03-24","price":189,"normal":640,"discount":0.705,"level":"fehler","favorite":true,"stops":1,"stops_back":1,"airline":"LX","km":6320,"active":true,"normal_source":"verlauf","links":{"aviasales":"#","google":"#"}},
+  {"id":"d2","from":"ZRH","from_name":"Zürich","to":"MCT","to_name":"Maskat","country":"OM","region":"Naher Osten","type":"RT","depart":"2027-02-02","return":"2027-02-12","price":239,"normal":610,"discount":0.608,"level":"stark","favorite":true,"stops":1,"stops_back":1,"airline":"WY","km":4700,"active":true,"normal_source":"verlauf","links":{"aviasales":"#","google":"#"}},
+  {"id":"d3","from":"AMS","from_name":"Amsterdam","to":"BUE","to_name":"Buenos Aires","country":"AR","region":"Lateinamerika & Karibik","type":"RT","depart":"2027-04-08","return":"2027-04-26","price":412,"normal":1050,"discount":0.608,"level":"stark","favorite":true,"stops":1,"stops_back":1,"airline":"KL","km":11450,"active":true,"normal_source":"verlauf","links":{"aviasales":"#","google":"#"}},
+  {"id":"d4","from":"FRA","from_name":"Frankfurt","to":"BKK","to_name":"Bangkok","country":"TH","region":"Asien","type":"RT","depart":"2027-05-11","return":"2027-05-29","price":398,"normal":780,"discount":0.49,"level":"gut","favorite":false,"stops":1,"stops_back":0,"airline":"TG","km":8960,"active":true,"normal_source":"verlauf","links":{"aviasales":"#","google":"#"}},
+  {"id":"d5","from":"VIE","from_name":"Wien","to":"CMB","to_name":"Colombo","country":"LK","region":"Asien","type":"RT","depart":"2027-01-20","return":"2027-02-06","price":455,"normal":690,"discount":0.34,"level":"gut","favorite":true,"stops":1,"stops_back":1,"airline":"QR","km":7690,"active":true,"normal_source":"monate","links":{"aviasales":"#","google":"#"}},
+  {"id":"d6","from":"ZRH","from_name":"Zürich","to":"LIS","to_name":"Lissabon","country":"PT","region":"Europa","type":"RT","depart":"2027-02-19","return":"2027-02-22","price":58,"normal":168,"discount":0.655,"level":"stark","favorite":false,"stops":0,"stops_back":0,"airline":"TP","km":1720,"active":true,"normal_source":"verlauf","links":{"aviasales":"#","google":"#"}},
+  {"id":"d7","from":"MUC","from_name":"München","to":"CPT","to_name":"Kapstadt","country":"ZA","region":"Afrika","type":"RT","depart":"2027-10-03","return":"2027-10-20","price":549,"normal":890,"discount":0.383,"level":"gut","favorite":true,"stops":1,"stops_back":1,"airline":"LH","km":9030,"active":true,"normal_source":"verlauf","links":{"aviasales":"#","google":"#"}},
+  {"id":"d8","from":"LHR","from_name":"London","to":"HKG","to_name":"Hongkong","country":"HK","region":"Asien","type":"RT","depart":"2027-03-02","return":"2027-03-16","price":352,"normal":720,"discount":0.511,"level":"gut","favorite":true,"stops":0,"stops_back":0,"airline":"CX","km":9640,"active":false,"normal_source":"verlauf","links":{"aviasales":"#","google":"#"}}
+ ]};
+
+const LV = {fehler:{t:"Möglicher Fehlertarif",c:"err"},stark:{t:"Sehr tiefer Preis",c:"strong"},gut:{t:"Guter Deal",c:"good"}};
+const RANK = {fehler:0,stark:1,gut:2};
+const st = {level:"",from:"",region:"",fav:false,sort:"discount"};
+let DATA = null;
+const $ = s => document.querySelector(s);
+const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function safeUrl(u){return /^https:\/\//.test(u||"")?u:"#"}
+function dt(d){if(!d)return"";const [y,m,day]=d.split("-");const mo=["Jan","Feb","Mär","Apr","Mai","Jun","Jul","Aug","Sep","Okt","Nov","Dez"][+m-1];return `${+day}. ${mo} ${y.slice(2)}`}
+function nights(a,b){if(!a||!b)return null;return Math.round((new Date(b)-new Date(a))/864e5)}
+function ago(iso){if(!iso)return"";const m=Math.round((Date.now()-new Date(iso))/6e4);if(m<1)return"gerade eben";if(m<60)return`vor ${m} Min.`;const h=Math.round(m/60);if(h<48)return`vor ${h} Std.`;return`vor ${Math.round(h/24)} Tagen`}
+
+async function load(){
+  try{
+    const r = await fetch("deals.json?t="+Date.now(),{cache:"no-store"});
+    if(!r.ok) throw new Error(r.status);
+    DATA = await r.json();
+    if(!DATA.deals) throw new Error("leer");
+  }catch(e){
+    DATA = JSON.parse(JSON.stringify(DEMO));
+    DATA.generated_at = new Date(Date.now()-12*6e4).toISOString();
+    DATA.deals.forEach((d,i)=>{d.first_seen=new Date(Date.now()-(i+1)*47*6e4).toISOString();d.last_seen=DATA.generated_at});
+    $("#demo").hidden = false;
+  }
+  fillFilters(); render(); focusHash();
+}
+
+function fillFilters(){
+  const froms=[...new Set(DATA.deals.map(d=>d.from))];
+  const regs=[...new Set(DATA.deals.map(d=>d.region))].sort();
+  $("#fFrom").innerHTML='<option value="">Alle Abflüge</option>'+froms.map(f=>{const n=DATA.deals.find(d=>d.from===f).from_name;return`<option value="${esc(f)}">ab ${esc(n)}</option>`}).join("");
+  $("#fRegion").innerHTML='<option value="">Alle Regionen</option>'+regs.map(r=>`<option>${esc(r)}</option>`).join("");
+  $("#fFrom").value=st.from;$("#fRegion").value=st.region;
+}
+
+function card(d){
+  const L=LV[d.level];const cur=esc(DATA.currency||"CHF");
+  const n=nights(d.depart,d.return);
+  const stops=Math.max(d.stops||0,d.stops_back||0);
+  const facts=[
+    d.return?`${dt(d.depart)} – ${dt(d.return)}${n!=null?` · ${n} Nächte`:""}`:`${dt(d.depart)} · nur Hinflug`,
+    stops===0?"Direkt":`${stops}× umsteigen`,
+    d.airline?`Airline ${esc(d.airline)}`:"",
+    d.km?`${d.km.toLocaleString("de-CH")} km`:""
+  ].filter(Boolean);
+  const normal = d.normal?`<s>statt ${cur} ${d.normal}</s><br>`:"";
+  const pct = d.discount>0?`<span class="pct" style="color:var(--${L.c})">−${Math.round(d.discount*100)}%</span>`:"";
+  const note = !d.active?"Beim letzten Suchlauf nicht mehr gefunden – vielleicht schon weg."
+    : d.normal_source==="monate"?"Normalpreis noch geschätzt (aus anderen Monaten), das System lernt noch.":
+    `Zuletzt gesehen ${ago(d.last_seen)} · neu seit ${ago(d.first_seen)}`;
+  return `<article class="card ${L.c}${d.active?"":" gone"}" id="${esc(d.id)}">
+    <div class="row">
+      <div style="min-width:0">
+        <span class="badge ${L.c}">${L.t}</span>${d.favorite?'<span class="fav">★ Favorit</span>':""}
+        <div class="route">${esc(d.from_name)}<span class="arr">→</span>${esc(d.to_name)}</div>
+        <div class="meta">${esc(d.from)} – ${esc(d.to)} · ${esc(d.region)} · ${d.type==="RT"?"Hin & zurück":"Einfach"}</div>
+      </div>
+      <div class="price"><b>${cur} ${d.price}</b>${normal}${pct}</div>
+    </div>
+    <div class="facts">${facts.map(f=>`<span class="fact">${f}</span>`).join("")}</div>
+    <div class="acts">
+      <a class="btn main" href="${esc(safeUrl(d.links&&d.links.aviasales))}" target="_blank" rel="noopener">Buchen</a>
+      <a class="btn" href="${esc(safeUrl(d.links&&d.links.google))}" target="_blank" rel="noopener">Google Flights</a>
+    </div>
+    <div class="note">${note}</div>
+  </article>`;
+}
+
+function render(){
+  const all=DATA.deals.filter(d=>d.active);
+  $("#cErr").textContent=all.filter(d=>d.level==="fehler").length;
+  $("#cStrong").textContent=all.filter(d=>d.level==="stark").length;
+  $("#cGood").textContent=all.filter(d=>d.level==="gut").length;
+  document.querySelectorAll(".sum").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.level===st.level)));
+  $("#fFav").setAttribute("aria-pressed",String(st.fav));
+  let ds=DATA.deals.filter(d=>(!st.level||d.level===st.level)&&(!st.from||d.from===st.from)&&(!st.region||d.region===st.region)&&(!st.fav||d.favorite));
+  const sorters={discount:(a,b)=>RANK[a.level]-RANK[b.level]||b.discount-a.discount,price:(a,b)=>a.price-b.price,date:(a,b)=>a.depart.localeCompare(b.depart),new:(a,b)=>(b.first_seen||"").localeCompare(a.first_seen||"")};
+  ds.sort(sorters[st.sort]);
+  const act=ds.filter(d=>d.active),gone=ds.filter(d=>!d.active);
+  const g=DATA.generated_at;const old=g&&(Date.now()-new Date(g))>90*6e4;
+  $("#upd").innerHTML=g?`<span class="dot${old?" old":""}"></span>Aktualisiert ${ago(g)}${old?" – Suchlauf verspätet":""}`:"Noch kein Suchlauf";
+  let h="";
+  if(!act.length&&!gone.length){
+    h=DATA.deals.length?`<div class="empty"><b>Keine Treffer mit diesen Filtern</b>Setze die Filter zurück, um alle Deals zu sehen.</div>`
+      :`<div class="empty"><b>Noch keine Deals</b>Das System lernt in den ersten Tagen die Normalpreise jeder Strecke. Sobald etwas deutlich günstiger ist, erscheint es hier und du bekommst eine Nachricht.</div>`;
+  }
+  h+=act.map(card).join("");
+  if(gone.length) h+=`<div class="sec">Vielleicht schon weg</div>`+gone.map(card).join("");
+  $("#list").innerHTML=h;
+}
+
+function focusHash(){
+  const id=decodeURIComponent(location.hash.slice(1));if(!id)return;
+  const el=document.getElementById(id);if(!el)return;
+  el.classList.add("hl");el.scrollIntoView({behavior:"smooth",block:"start"});
+  setTimeout(()=>el.classList.remove("hl"),4000);
+}
+
+function settings(){
+  const t=store.get("ntfyTopic")||"";$("#topic").value=t;updSub();
+  const s=DATA.stats||{};const th=DATA.thresholds||{};
+  $("#stats").innerHTML=[
+    [s.origins?s.origins.length:"–","Abflughäfen"],[s.routes?.toLocaleString("de-CH")??"–","Strecken × Monate"],
+    [s.offers?.toLocaleString("de-CH")??"–","Preise im letzten Lauf"],[s.learning??"–","Deals mit geschätztem Normalpreis"]
+  ].map(([b,t])=>`<div class="stat"><b>${b}</b><span>${t}</span></div>`).join("");
+  const p=x=>x!=null?Math.round(x*100)+"%":"–";
+  $("#legend").innerHTML=`
+    <div><span class="badge err">Fehlertarif</span> ab ${p(th.fehlertarif)} unter normal oder extrem tief für die Distanz – sofort buchen</div>
+    <div><span class="badge strong">Sehr tief</span> ab ${p(th.stark)} unter normal – am besten noch heute</div>
+    <div><span class="badge good">Guter Deal</span> ab ${p(th.gut)} unter normal (Favoriten ab ${p(th.gut_favorit)}) – 1–2 Tage Zeit</div>`;
+  $("#settings").showModal();
+}
+function updSub(){
+  const t=($("#topic").value||"").trim();store.set("ntfyTopic",t);
+  const ok=/^[A-Za-z0-9_-]{6,64}$/.test(t);
+  $("#subApp").href=ok?`ntfy://ntfy.sh/${t}`:"#";$("#subWeb").href=ok?`https://ntfy.sh/${t}`:"#";
+  $("#subApp").setAttribute("aria-disabled",String(!ok));$("#subWeb").setAttribute("aria-disabled",String(!ok));
+}
+
+document.querySelectorAll(".sum").forEach(b=>b.addEventListener("click",()=>{st.level=st.level===b.dataset.level?"":b.dataset.level;render()}));
+$("#fFrom").addEventListener("change",e=>{st.from=e.target.value;render()});
+$("#fRegion").addEventListener("change",e=>{st.region=e.target.value;render()});
+$("#fSort").addEventListener("change",e=>{st.sort=e.target.value;render()});
+$("#fFav").addEventListener("click",()=>{st.fav=!st.fav;render()});
+$("#openSettings").addEventListener("click",settings);
+$("#closeSettings").addEventListener("click",()=>$("#settings").close());
+$("#topic").addEventListener("input",updSub);
+window.addEventListener("hashchange",focusHash);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&DATA&&!DATA.demo)load()});
+if("serviceWorker" in navigator && location.protocol==="https:" && /github\.io$/.test(location.hostname)){navigator.serviceWorker.register("sw.js").catch(()=>{})}
+load();
+</script>
+</body>
+</html>
