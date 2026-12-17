@@ -19,6 +19,9 @@
     "unglaublich_chf_pro_km_retour": 0.025
   },
 
+  "_push_ab_hinweis": "Ab welcher Stufe eine Push-Nachricht kommt: gut, stark oder fehler. Die App zeigt immer alle Stufen.",
+  "push_ab": "stark",
+
   "max_umstiege": 2,
   "mehr_umstiege_ab_rabatt": 0.60,
 

@@ -511,8 +511,12 @@ def main():
     for d in all_deals:
         if d.get("active"):
             groups.setdefault((d["from"], d["to"], d["type"]), []).append(d)
+    min_rank = LEVEL_RANK.get(cfg.get("push_ab", "gut"), 2)
     to_send = []
     for (org, dest, kind), items in groups.items():
+        items = [x for x in items if LEVEL_RANK[x["level"]] <= min_rank]
+        if not items:
+            continue
         gid = f"{org}-{dest}-{kind}"
         best_d = min(items, key=lambda x: x["price"])
         s = sent.get(gid)
